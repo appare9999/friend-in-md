@@ -115,7 +115,7 @@ on GitHub/GitLab (or nowhere at all — git is optional);
 You've got a friend in md just points at whatever local folder that repo
 happens to be cloned into.
 
-<img src="https://raw.githubusercontent.com/appare9999/friend-in-md/main/docs/images/workflow.svg" alt="Workflow diagram">
+<img src="https://raw.githubusercontent.com/appare9999/friend-in-md/main/docs/images/workflow.png" alt="Workflow diagram">
 
 <details>
 <summary>Mermaid source</summary>
@@ -139,7 +139,7 @@ flowchart LR
 
 ## System architecture
 
-<img src="https://raw.githubusercontent.com/appare9999/friend-in-md/main/docs/images/architecture.svg" alt="System architecture diagram">
+<img src="https://raw.githubusercontent.com/appare9999/friend-in-md/main/docs/images/architecture.png" alt="System architecture diagram">
 
 <details>
 <summary>Mermaid source</summary>
