@@ -697,6 +697,20 @@ export default function App() {
                 📝 Quick note
               </button>
               <button
+                className="mermaid-check-launch-btn"
+                onClick={() => window.open("/mermaid-check.html", "friend-in-md-mermaid-check", "popup,width=1100,height=780")}
+                title="Open the diagram preview page for checking Mermaid, PlantUML, Markmap, D2, Nomnoml, and tables"
+              >
+                🧠 Diagram preview
+              </button>
+              <button
+                className="open-file-launch-btn"
+                onClick={() => window.open("/open-file.html", "_blank")}
+                title="Open a single .md file from anywhere on disk (install it as an app to use Explorer's Open with)"
+              >
+                📄 Open .md file
+              </button>
+              <button
                 className="sidebar-settings-btn"
                 onClick={() => setShowSidebarSettings((v) => !v)}
                 title="Settings"

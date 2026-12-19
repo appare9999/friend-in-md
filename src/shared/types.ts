@@ -121,6 +121,12 @@ export interface QuickNoteContentResponse {
   content: string;
 }
 
+export interface LocalFolderCheckResponse {
+  // The subset of the requested paths (echoed back verbatim) that resolve to
+  // a directory that actually exists on this machine.
+  existing: string[];
+}
+
 export type ServerEvent =
   | { type: "tree-changed" }
   | { type: "file-changed"; path: string }

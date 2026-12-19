@@ -17,6 +17,7 @@ import { registerReadmeRoutes } from "./routes/readme.js";
 import { registerExportRoutes } from "./routes/export.js";
 import { registerMarpThemeRoutes } from "./routes/marpTheme.js";
 import { registerQuickNoteRoutes } from "./routes/quickNotes.js";
+import { registerLocalFolderRoutes } from "./routes/localFolders.js";
 import { loadLastPort, saveLastPort } from "./lib/portStore.js";
 import { log } from "./lib/log.js";
 
@@ -94,6 +95,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Frie
   registerExportRoutes(app, state);
   registerMarpThemeRoutes(app, state);
   registerQuickNoteRoutes(app, state);
+  registerLocalFolderRoutes(app);
   registerEventRoutes(app, state);
 
   const clientDist = path.resolve(__dirname, "../../dist-client");

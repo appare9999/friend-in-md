@@ -17,6 +17,8 @@ export default defineConfig({
       input: {
         main: path.resolve(__dirname, "src/client/index.html"),
         "quick-note": path.resolve(__dirname, "src/client/quick-note.html"),
+        "mermaid-check": path.resolve(__dirname, "src/client/mermaid-check.html"),
+        "open-file": path.resolve(__dirname, "src/client/open-file.html"),
         presenter: path.resolve(__dirname, "src/client/presenter.html"),
       },
     },

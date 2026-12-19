@@ -106,3 +106,28 @@ body {
   padding: 8px 10px;
   font-size: 12px;
 }
+
+.quick-note-body a.local-folder-link {
+  color: var(--qn-accent);
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
+.quick-note-body a.local-folder-link::before {
+  content: "📁";
+  margin-right: 2px;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.quick-note-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  background: #24312e;
+  color: #fff;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+}

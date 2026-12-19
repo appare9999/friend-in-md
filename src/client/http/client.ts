@@ -3,6 +3,7 @@ import type {
   BrowseResponse,
   FileContentResponse,
   FileTreeNode,
+  LocalFolderCheckResponse,
   LockEntry,
   LockRequest,
   PickQuickNoteFolderResponse,
@@ -176,6 +177,25 @@ export async function pickQuickNoteFolder(): Promise<PickQuickNoteFolderResponse
 export async function fetchQuickNoteContent(path: string): Promise<QuickNoteContentResponse> {
   const res = await fetch(`/api/quick-note-content?path=${encodeURIComponent(path)}`);
   return json<QuickNoteContentResponse>(res);
+}
+
+export async function checkLocalFolders(paths: string[]): Promise<string[]> {
+  const res = await fetch("/api/local-folders/check", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ paths }),
+  });
+  const body = await json<LocalFolderCheckResponse>(res);
+  return body.existing;
+}
+
+export async function openLocalFolder(path: string): Promise<void> {
+  const res = await fetch("/api/local-folders/open", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path }),
+  });
+  if (!res.ok) await json(res);
 }
 
 const EVENTS_RETRY_MS = 2000;

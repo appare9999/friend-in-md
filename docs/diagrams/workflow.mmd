@@ -1,0 +1,5 @@
+flowchart LR
+    A["GitHub / GitLab<br/>your-notes repo"] -->|git clone / pull| B["local folder<br/>e.g. ~/notes"]
+    B -.->|npx friend-in-md ~/notes| C["You've got a friend in md server<br/>localhost:4317"]
+    C --> D["Browser UI<br/>browse / edit / lock"]
+    D -.->|your own git add/commit/push,<br/>whenever you want| A

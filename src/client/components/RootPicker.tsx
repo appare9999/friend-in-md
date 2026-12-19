@@ -86,11 +86,23 @@ export function RootPicker({ onSelect }: Props) {
       </h1>
       <p>Choose the folder of markdown files you want to browse and edit.</p>
 
-      {!nativeUnavailable && (
-        <button className="native-picker-btn" onClick={handlePickNative} disabled={busy}>
-          Open folder
+      <div className="root-picker-actions">
+        {!nativeUnavailable && (
+          <button className="native-picker-btn" onClick={handlePickNative} disabled={busy}>
+            Open folder
+          </button>
+        )}
+        <button
+          type="button"
+          className="secondary-picker-btn"
+          onClick={() => window.open("/mermaid-check.html", "friend-in-md-mermaid-check", "popup,width=1100,height=780")}
+        >
+          Diagram preview
         </button>
-      )}
+        <button type="button" className="secondary-picker-btn" onClick={() => window.open("/open-file.html", "_blank")}>
+          Open .md file
+        </button>
+      </div>
       {nativeUnavailable && (
         <p className="native-picker-hint">
           Native folder picker isn't available (unsupported OS or dialog tool not installed).

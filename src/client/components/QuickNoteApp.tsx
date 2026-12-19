@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import MarkdownIt from "markdown-it";
-import { fetchQuickNoteContent, fetchQuickNotes } from "../http/client.js";
+import { fetchQuickNoteContent, fetchQuickNotes, openLocalFolder } from "../http/client.js";
 import { stripFrontmatter } from "../lib/quickNoteFormat.js";
+import { linkifyLocalFolders, localFolderPathFromEvent } from "../lib/localFolderLinks.js";
 import type { QuickNoteSummary } from "@shared/types.js";
 
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true });
@@ -14,6 +15,10 @@ md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
   token.attrSet("rel", "noopener noreferrer");
   return defaultLinkOpen(tokens, idx, options, env, self);
 };
+// markdown-it drops file: links by default; keep them so [work](file:///C:/work)
+// can become a folder link (the browser itself never navigates to them).
+const defaultValidateLink = md.validateLink.bind(md);
+md.validateLink = (url) => /^file:/i.test(url.trim()) || defaultValidateLink(url);
 const LAST_NOTE_KEY = "friend-in-md:quickNote:lastPath";
 
 // Chromium's install prompt: fires only once the page meets its
@@ -34,6 +39,8 @@ export function QuickNoteApp() {
   const [bodyHtml, setBodyHtml] = useState<string>("");
   const [contentError, setContentError] = useState<string | null>(null);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [folderError, setFolderError] = useState<string | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const onBeforeInstall = (e: Event) => {
@@ -94,6 +101,29 @@ export function QuickNoteApp() {
     };
   }, [selectedPath]);
 
+  useEffect(() => {
+    const root = bodyRef.current;
+    if (!root || !bodyHtml) return;
+    let cancelled = false;
+    linkifyLocalFolders(root, () => cancelled).catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [bodyHtml]);
+
+  useEffect(() => {
+    if (!folderError) return;
+    const timer = setTimeout(() => setFolderError(null), 4000);
+    return () => clearTimeout(timer);
+  }, [folderError]);
+
+  const onBodyClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const folder = localFolderPathFromEvent(e.nativeEvent);
+    if (!folder) return;
+    e.preventDefault();
+    openLocalFolder(folder).catch((err) => setFolderError((err as Error).message));
+  };
+
   const notes = useMemo(() => (state.status === "ready" ? state.notes : []), [state]);
 
   if (state.status === "loading") {
@@ -146,9 +176,10 @@ export function QuickNoteApp() {
         {contentError ? (
           <div className="quick-note-empty">{contentError}</div>
         ) : (
-          <div dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+          <div ref={bodyRef} onClick={onBodyClick} dangerouslySetInnerHTML={{ __html: bodyHtml }} />
         )}
       </div>
+      {folderError && <div className="quick-note-toast">{folderError}</div>}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 Let's write files that are easy for AI to read — and become better friends
 with AI!
 
-<img src="docs/images/alien_cowboy_dog.png" alt="Alien in a spacesuit and a cowboy dog" width="600">
+<img src="https://raw.githubusercontent.com/appare9999/friend-in-md/main/docs/images/alien_cowboy_dog.png" alt="Alien in a spacesuit and a cowboy dog" width="600">
 
 Point it at any folder of markdown (and csv) files (nested folders preserved),
 browse and edit them in a rich WYSIWYG editor right in the browser, and search
@@ -49,6 +49,10 @@ explicitly before editing, then lock it again when you're done.
 - **Diagrams (Mermaid / PlantUML)** — fenced code blocks written as
   ` ```mermaid ` or ` ```plantuml ` render as live diagrams right in the
   editor. Each rendered diagram gets its own toolbar:
+- **Mermaid check** — a dedicated popup page opens from the home screen or
+  sidebar to paste a Mermaid diagram and the intended flow, then render it in
+  a browser so you can verify whether the diagram matches the idea before
+  saving it into a note.
   - **Download PNG** — saves the diagram as a raster image, for both Mermaid
     and PlantUML diagrams.
   - **Download SVG** — Mermaid only. Mermaid renders entirely in your browser,
@@ -111,6 +115,11 @@ on GitHub/GitLab (or nowhere at all — git is optional);
 You've got a friend in md just points at whatever local folder that repo
 happens to be cloned into.
 
+<img src="https://raw.githubusercontent.com/appare9999/friend-in-md/main/docs/images/workflow.svg" alt="Workflow diagram">
+
+<details>
+<summary>Mermaid source</summary>
+
 ```mermaid
 flowchart LR
     A["GitHub / GitLab\nyour-notes repo"] -->|git clone / pull| B["local folder\ne.g. ~/notes"]
@@ -119,12 +128,175 @@ flowchart LR
     D -.->|your own git add/commit/push,\nwhenever you want| A
 ```
 
+</details>
+
 - The **notes repo** and the **You've got a friend in md tool** are two
   completely separate things — different repos, different lifecycles.
 - You've got a friend in md doesn't need your notes folder to be a git repo at
   all; if it is one, committing/pushing back to GitHub/GitLab is still
   entirely up to you and your normal git tooling, outside of
   You've got a friend in md.
+
+## System architecture
+
+<img src="https://raw.githubusercontent.com/appare9999/friend-in-md/main/docs/images/architecture.svg" alt="System architecture diagram">
+
+<details>
+<summary>Mermaid source</summary>
+
+```mermaid
+flowchart TB
+    subgraph UserMachine["Your machine"]
+        subgraph Browser["Browser UI"]
+            Main["Main app\nfile tree / editor / search / lock UI"]
+            QuickPopup["Quick-note popup\n/quick-note.html"]
+        end
+
+        subgraph Server["friend-in-md server\nFastify + Node.js"]
+            Routes["HTTP routes\n/files, /search, /quick-notes, /quick-note-content"]
+            State["ServerState\ncurrent vault root\nquick-note folder\nwatchers + cache"]
+            QuickLib["Quick note helpers\nlistQuickNotes(), isQuickNote(), extractQuickNoteTitle()"]
+            Watcher["Filesystem watcher\ninvalidates cache on edits"]
+        end
+
+        Notes["Notes folder\nMarkdown + CSV files"]
+        Config["~/.friend-in-md/\nquick-note-settings.json"]
+    end
+
+    Main -->|HTTP /api/*| Routes
+    QuickPopup -->|fetches note list + content| Routes
+    Routes --> State
+    State --> Watcher
+    Watcher -->|file/tree changes| State
+    Routes -->|read/write files| Notes
+    Routes --> QuickLib
+    QuickLib -->|scan markdown files for frontmatter\nquick: true| Notes
+    State -->|persisted setting| Config
+    Config -->|loaded at startup| State
+```
+
+</details>
+
+At a high level, the browser never reads the notes folder directly. It talks to
+`friend-in-md` via HTTP, and the server owns the filesystem access, the vault
+state, and the optional quick-note folder state.
+
+- The main vault root is the currently open notes directory in the app.
+- The quick-note folder is a separate, global setting stored under
+  `~/.friend-in-md/quick-note-settings.json` and is independent from the active
+  vault root.
+- The server keeps lightweight caches for quick-note scans and invalidates them
+  when files change, instead of re-walking the entire folder on every popup open.
+
+## Quick note mechanism
+
+The quick-note popup is a second, standalone read-only view that can run even
+when no vault is open.
+
+### 1) Global config, independent from the vault
+
+`ServerState` initializes quick-note state at server startup via
+`initQuickNotes()`. That loads the saved folder from disk and starts watching it:
+
+- `loadQuickNoteFolder()` reads `~/.friend-in-md/quick-note-settings.json`
+- `saveQuickNoteFolder()` writes the same file atomically via a temp file + rename
+- `setQuickNoteFolder()` updates the in-memory value, clears the cached note list,
+  and restarts the folder watcher
+
+This is intentionally separate from the active vault root: the quick-note folder
+is not tied to whichever notes directory you happen to have open in the app.
+
+### 2) Folder scanner and note detection
+
+The backend scanner is in `src/server/lib/quickNote.ts`.
+
+`listQuickNotes(folder)` does this:
+
+1. Builds a file tree for the configured folder.
+2. Collects all markdown file paths under it.
+3. Reads those files with a bounded concurrency pool (`READ_CONCURRENCY = 16`)
+   instead of opening everything at once.
+4. Checks each file for a YAML frontmatter block with `quick: true`.
+5. Returns only files that match, with a display title derived from the first
+   `# heading` or the filename if no heading exists.
+
+The detection is intentionally simple and cheap:
+
+```ts
+export function isQuickNote(content: string): boolean {
+  const match = content.match(FRONTMATTER_RE);
+  if (!match) return false;
+  return /^\s*quick\s*:\s*true\s*$/m.test(match[1]);
+}
+```
+
+So a file is considered a quick note when it starts like this:
+
+```markdown
+---
+quick: true
+---
+# Meeting notes
+```
+
+### 3) HTTP API surface
+
+The route layer is in `src/server/routes/quickNotes.ts`.
+
+It exposes these endpoints:
+
+- `GET /api/quick-notes` — returns `{ notes, folderOpen }`
+- `GET /api/quick-note-folder` — returns the configured folder path
+- `PUT /api/quick-note-folder` — updates the folder, validates that it is a real
+  absolute directory path
+- `POST /api/quick-note-folder/pick` — opens the native OS folder picker
+  (`pickFolderNative()`) and stores the result
+- `GET /api/quick-note-content?path=...` — loads the raw content of a note by a
+  relative path inside the quick-note folder
+
+All paths are resolved relative to the configured quick-note folder with
+`resolveWithinRoot(...)`, so a malicious or malformed request cannot escape that
+folder.
+
+### 4) Popup UI and installability
+
+The popup itself is served as a dedicated page (`/quick-note.html`) backed by
+`QuickNoteApp.tsx`.
+
+On load it:
+
+1. Calls `fetchQuickNotes()` to get the list of quick notes.
+2. Shows a "no folder configured" state if nothing is set yet.
+3. Remembers the last opened note in `sessionStorage`.
+4. Fetches the selected note's text via `fetchQuickNoteContent(selectedPath)`.
+5. Renders it as markdown with `MarkdownIt`, removing the YAML frontmatter first
+   via `stripFrontmatter()` before display.
+
+The popup is intentionally read-only: it doesn't open the main vault editor or
+allow direct editing. If you need to modify a note, it is expected to open in the
+main app instead.
+
+The small standalone app behavior is enabled via:
+
+- `src/client/public/quick-note-manifest.webmanifest`
+- `src/client/public/quick-note-sw.js`
+- the Chromium `beforeinstallprompt` flow in `QuickNoteApp.tsx`
+
+That makes it installable as a small app shortcut in the taskbar/dock/start
+menu, even though it still lives as one more browser page behind the scenes.
+
+### 5) Cache + watcher behavior
+
+The quick-note folder is watched, and the list is cached. The watcher listens for
+`tree-changed` and `file-changed` events and clears `quickNotesCache` when the
+folder changes. That avoids re-scanning the entire directory every time the popup
+opens while still updating quickly after a file is added, renamed, or edited.
+
+In other words, the popup is intentionally optimized for a quick glance:
+
+- discover eligible notes cheaply
+- show the selected note immediately
+- refresh only when the underlying file tree changes
 
 ## Usage
 
@@ -182,6 +354,37 @@ From inside the popup, click **📌 Install as app** (Chrome/Edge) to install it
 as a standalone app with its own icon in your taskbar/dock/start menu — so you
 can minimize it and bring it back with a click, the same as any other app,
 without keeping a browser tab around.
+
+Links in a quick note are clickable: web URLs open in your browser, and folder
+paths open in your OS file manager (Explorer / Finder / your Linux file
+manager). Folder paths are recognized when written as plain text
+(`C:\work\project`, `C:/work`, `\\server\share\dir`, `/home/me/notes`,
+`~/notes`), as an inline code span (`` `C:\Program Files\App` `` — the only
+form that may contain spaces), or as a markdown link
+(`[project](file:///C:/work/project)`). Only paths that are **existing
+folders** become links (shown with a 📁); files are never opened or run, and
+mistyped or missing paths stay plain text. Running under WSL2, Windows paths
+and WSL paths both open in Windows Explorer.
+
+## Open a single .md file (Explorer "Open with")
+
+Click **📄 Open .md file** (sidebar, or **Open .md file** on the home screen)
+to open the standalone single-file page. Use **📌 Install as app**
+(Chrome/Edge) there, and "Friend in MD" gets registered as a handler for
+`.md` / `.markdown` files — it shows up in Explorer's **Open with** menu, and
+can be set as the default app, just like any other editor.
+
+A file opened this way starts as a locked, read-only preview. Click
+**🔓 Unlock to edit** — the browser asks once for permission to write to that
+file — and edit it in the same WYSIWYG editor; it autosaves ~3 seconds after
+you stop typing (or press **Save** / Ctrl+S), and **🔒 Lock** saves and returns
+to preview. If another program changed the file since it was opened, saving
+stops and offers **Reload from disk** or **Overwrite with my version**.
+
+Limits: the friend-in-md server must be running on the same port the app was
+installed from (it remembers its last port, so normally it is). The file is
+read and written directly by the browser, outside any notes folder, so
+relative image paths in it aren't displayed.
 
 ## Try it: a hands-on tutorial with `test_md/`
 

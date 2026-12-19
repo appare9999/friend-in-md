@@ -183,6 +183,8 @@ body {
 .change-folder-btn,
 .parent-folder-btn,
 .quick-note-launch-btn,
+.mermaid-check-launch-btn,
+.open-file-launch-btn,
 .quick-note-folder-browse-btn {
   background: none;
   border: 1px solid #ccc;
@@ -231,16 +233,34 @@ body {
   flex-shrink: 0;
 }
 
-.native-picker-btn {
-  display: block;
+.root-picker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   margin: 16px 0 8px;
+}
+
+.native-picker-btn,
+.secondary-picker-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 10px 16px;
-  background: #0056d6;
-  color: #fff;
-  border: none;
   border-radius: 6px;
   font-size: 0.95rem;
   cursor: pointer;
+}
+
+.native-picker-btn {
+  background: #0056d6;
+  color: #fff;
+  border: none;
+}
+
+.secondary-picker-btn {
+  background: #eef3ff;
+  color: #1d3d8f;
+  border: 1px solid #bfd0ff;
 }
 
 .native-picker-btn:disabled { opacity: 0.6; }
@@ -514,6 +534,295 @@ body {
 .tree-file.too-large { color: #bbb; cursor: not-allowed; }
 .tree-file.too-large:hover { background: none; }
 .lock-icon, .file-kind-icon { margin-right: 4px; }
+
+.mermaid-check-app {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #f6f7ff 0%, #eef3ff 100%);
+  color: #1f2a37;
+  padding: 24px;
+}
+
+.mermaid-check-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.mermaid-check-header h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 2vw, 2.4rem);
+}
+
+.mermaid-check-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.mermaid-check-label {
+  font-weight: 700;
+  color: #2d3f67;
+}
+
+.mermaid-check-select {
+  min-width: 180px;
+  padding: 8px 12px;
+  border: 1px solid #ccd7ff;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2a37;
+  font: inherit;
+}
+
+.mermaid-check-help {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #c7d4ff;
+  background: #edf3ff;
+  color: #304d96;
+  cursor: help;
+  font-weight: 700;
+}
+
+.mermaid-check-action {
+  border: 1px solid #b5c1ff;
+  background: #fff;
+  color: #1d3d8f;
+  border-radius: 999px;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.mermaid-check-action.small {
+  padding: 6px 12px;
+  font-size: 0.75rem;
+}
+
+.mermaid-check-action.is-active {
+  background: #eaf1ff;
+  box-shadow: inset 0 0 0 1px #aabef7;
+}
+
+.mermaid-check-open-main {
+  border: 1px solid #b5c1ff;
+  background: #fff;
+  color: #1d3d8f;
+  border-radius: 999px;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.mermaid-check-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.mermaid-check-tab-item {
+  display: flex;
+  align-items: center;
+  border: 1px solid #dfe8ff;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  overflow: hidden;
+}
+
+.mermaid-check-tab-item.is-active {
+  border-color: #90aaf8;
+  box-shadow: 0 0 0 2px rgba(116, 139, 247, 0.12);
+}
+
+.mermaid-check-tab-button,
+.mermaid-check-tab-close,
+.mermaid-check-tab-select {
+  border: none;
+  background: transparent;
+  color: #1f2a37;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mermaid-check-tab-button {
+  padding: 8px 12px;
+  font-weight: 600;
+}
+
+.mermaid-check-tab-select {
+  width: 28px;
+  height: 28px;
+  border-left: 1px solid #e3e9ff;
+  background: #f6f9ff;
+  color: #2f4d95;
+}
+
+.mermaid-check-tab-select.selected {
+  background: #e7f0ff;
+  color: #2048a5;
+}
+
+.mermaid-check-tab-close {
+  width: 28px;
+  height: 28px;
+  border-left: 1px solid #e3e9ff;
+  color: #7b2b2b;
+  font-size: 1.1rem;
+}
+
+.mermaid-check-panels {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(320px, 1.1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.mermaid-check-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.mermaid-check-title-input {
+  min-width: 0;
+  max-width: 180px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid #ccd7ff;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2a37;
+  font: inherit;
+}
+
+.mermaid-check-preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.mermaid-check-panel {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #dfe6ff;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 8px 24px rgba(56, 72, 120, 0.08);
+}
+
+.mermaid-check-textarea {
+  width: 100%;
+  border: 1px solid #ccd7ff;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+  background: #fbfcff;
+  color: #1f2a37;
+}
+
+.mermaid-check-source {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 0.88rem;
+}
+
+.mermaid-check-format-help {
+  display: inline-block;
+  margin-bottom: 12px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #eef3ff;
+  color: #2f4d95;
+  font-size: 0.8rem;
+  border: 1px solid #dbe4ff;
+}
+
+.mermaid-check-preview {
+  border: 1px solid #dfe7ff;
+  border-radius: 12px;
+  background: #fff;
+  padding: 18px;
+  min-height: 260px;
+  overflow: auto;
+}
+
+.mermaid-check-preview svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.mermaid-check-preview table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.92rem;
+}
+
+.mermaid-check-preview th,
+.mermaid-check-preview td {
+  border: 1px solid #d0d8ef;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.mermaid-check-preview th {
+  background: #f4f7ff;
+}
+
+.mermaid-check-preview p {
+  margin: 0;
+  color: #6a7890;
+}
+
+.mermaid-check-error {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff1f1;
+  border: 1px solid #ffc5c5;
+  color: #8a2f2f;
+  white-space: pre-wrap;
+}
+
+.mermaid-check-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+  margin-top: 12px;
+}
+
+.mermaid-check-compare-card {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #dfe6ff;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 8px 24px rgba(56, 72, 120, 0.08);
+}
+
+.mermaid-check-compare-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.mermaid-check-compare-preview {
+  min-height: 200px;
+}
 
 .main {
   flex: 1;
@@ -1277,4 +1586,65 @@ body {
   color: #555;
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
+}
+
+/* Standalone "open a single .md file" page (open-file.html), used when a
+   markdown file is opened from Explorer / Finder via the installed app. */
+.app.open-file-app {
+  flex-direction: column;
+}
+
+.open-file-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid #ddd;
+  background: #fafafa;
+  flex: none;
+}
+
+.open-file-toolbar button {
+  background: none;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.open-file-toolbar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.open-file-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.open-file-status {
+  color: #777;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.open-file-spacer {
+  flex: 1;
+}
+
+.open-file-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 12px 0;
+}
+
+.open-file-empty {
+  padding: 40px 24px;
+  color: #555;
+  max-width: 640px;
 }

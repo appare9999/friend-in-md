@@ -30,6 +30,9 @@ interface Props {
   readOnly: boolean;
   filePath: string;
   onChange: (value: string) => void;
+  // Overrides how relative image srcs are turned into a loadable URL - for
+  // notes opened outside the vault, where vault asset URLs mean nothing.
+  resolveImageSrc?: (src: string) => string;
 }
 
 // Resolves a markdown image src (which may be relative, e.g. "../assets/x.png")
@@ -47,7 +50,7 @@ function dirOf(filePath: string): string {
 }
 
 const CrepeEditor = forwardRef<EditorHandle, Props>(function CrepeEditor(
-  { initialValue, readOnly, filePath, onChange },
+  { initialValue, readOnly, filePath, onChange, resolveImageSrc },
   ref
 ) {
   const crepeRef = useRef<Crepe | null>(null);
@@ -73,6 +76,7 @@ const CrepeEditor = forwardRef<EditorHandle, Props>(function CrepeEditor(
         [Crepe.Feature.ImageBlock]: {
           proxyDomURL: (url: string) => {
             if (/^(https?:)?\/\//i.test(url) || url.startsWith("data:")) return url;
+            if (resolveImageSrc) return resolveImageSrc(url);
             return assetUrl(resolveVaultPath(noteDir, url));
           },
         },

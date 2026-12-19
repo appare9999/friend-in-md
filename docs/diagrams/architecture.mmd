@@ -1,0 +1,28 @@
+flowchart TB
+    subgraph UserMachine["Your machine"]
+        subgraph Browser["Browser UI"]
+            Main["Main app<br/>file tree / editor / search / lock UI"]
+            QuickPopup["Quick-note popup<br/>/quick-note.html"]
+        end
+
+        subgraph Server["friend-in-md server<br/>Fastify + Node.js"]
+            Routes["HTTP routes<br/>/files, /search, /quick-notes, /quick-note-content"]
+            State["ServerState<br/>current vault root<br/>quick-note folder<br/>watchers + cache"]
+            QuickLib["Quick note helpers<br/>listQuickNotes(), isQuickNote(), extractQuickNoteTitle()"]
+            Watcher["Filesystem watcher<br/>invalidates cache on edits"]
+        end
+
+        Notes["Notes folder<br/>Markdown + CSV files"]
+        Config["~/.friend-in-md/<br/>quick-note-settings.json"]
+    end
+
+    Main -->|HTTP /api/*| Routes
+    QuickPopup -->|fetches note list + content| Routes
+    Routes --> State
+    State --> Watcher
+    Watcher -->|file/tree changes| State
+    Routes -->|read/write files| Notes
+    Routes --> QuickLib
+    QuickLib -->|scan markdown files for frontmatter<br/>quick: true| Notes
+    State -->|persisted setting| Config
+    Config -->|loaded at startup| State
