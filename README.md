@@ -10,6 +10,22 @@ browse and edit them in a rich WYSIWYG editor right in the browser, and search
 across the whole tree. Files default to **locked** (read-only) — unlock one
 explicitly before editing, then lock it again when you're done.
 
+## Quick start
+
+No install needed — run it with `npx`:
+
+```bash
+npx friend-in-md
+```
+
+or point it straight at a folder:
+
+```bash
+npx friend-in-md ~/notes
+```
+
+See [Usage](#usage) for options.
+
 ## Features
 
 - **WYSIWYG editing** — powered by [Milkdown](https://milkdown.dev)/Crepe. The
